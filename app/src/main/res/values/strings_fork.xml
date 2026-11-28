@@ -5,9 +5,9 @@
     <string name="fork_gestures">Gestures</string>
     <string name="fork_windows">Windows and pairs</string>
     <string name="fork_bar_swipes_title">Swipe on dock to snap</string>
-    <string name="fork_bar_swipes_summary">Swipe left or right on an empty part of the dock to snap the active window to that half, or up to toggle full screen. When off, swiping left goes back</string>
+    <string name="fork_bar_swipes_summary">Swipe left or right on an empty part of the dock to snap the active window to that half, or up to maximise it. When off, swiping left goes back</string>
     <string name="fork_icon_swipes_title">Swipe on app icons</string>
-    <string name="fork_icon_swipes_summary">Swipe left, right or up on an app icon to snap that app or toggle full screen</string>
+    <string name="fork_icon_swipes_summary">Swipe left, right or up on an app icon to snap that app or maximise it</string>
     <string name="fork_icon_swipe_close_title">Swipe down on icon to close</string>
     <string name="fork_icon_swipe_close_summary">Swipe down on an app icon to close its window. On a pair icon, closes both apps</string>
     <string name="fork_double_tap_swap_title">Double tap to swap sides</string>

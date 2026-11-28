@@ -193,7 +193,7 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
             val parts = line.trim().split(" ")
             val id = parts.getOrNull(0)?.toIntOrNull() ?: continue
             val mode = parts.getOrNull(1) ?: continue
-            if (mode.startsWith("tiled-")) lastSnap[id] = mode
+            if (mode.startsWith("tiled-") || mode == "maximized") lastSnap[id] = mode
         }
     }
 
@@ -653,7 +653,10 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         }
         if (task == null || task.id == -1) {
             // Not running yet: open it straight into that position
-            launchApp(mode, app.packageName, app = app, rememberMode = false)
+            launchApp(
+                if (mode == "fullscreen") "maximized" else mode,
+                app.packageName, app = app, rememberMode = false
+            )
         } else if (mode == "fullscreen") {
             fullscreenTask(task)
         } else {
@@ -1294,7 +1297,7 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         //Hack to ensure the launched app is already on the top of the stack
         dockHandler.postDelayed({ updateRunningTasks() }, 1200)
         // Remember which half the new window went to
-        if (launchMode.startsWith("tiled-") && packageName != null) {
+        if ((launchMode.startsWith("tiled-") || launchMode == "maximized") && packageName != null) {
             val placedMode = launchMode
             // Android doesn't always honour launch bounds, so once the window
             // exists, put it exactly in its half (again later for slow apps)
@@ -1671,16 +1674,34 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
     }
 
     /** Toggles a window between full screen and its last half. */
+    /** The half each window was in before it was maximised, to return to it */
+    private val preMaximizeSnap = HashMap<Int, String>()
+
+    private fun defaultHalf(): String {
+        val defaultMode = sharedPreferences.getString("launch_mode", "")!!
+        return if (defaultMode.startsWith("tiled-")) defaultMode else "tiled-left"
+    }
+
+    /**
+     * Toggles a window between maximised and its last half. Maximised works like Android's
+     * own title-bar button: a floating window filling the space between the status bar and
+     * the dock (true full-screen mode left the status bar black).
+     */
     private fun fullscreenTask(cachedTask: AppTask) {
         // Use the window's current state, not a possibly out-of-date copy
         val task = freshTasks().firstOrNull { it.id == cachedTask.id } ?: cachedTask
-        if (task.windowingMode == WINDOWING_MODE_FULLSCREEN) {
-            val defaultMode = sharedPreferences.getString("launch_mode", "")!!
-            val half = lastSnap[task.id]
-                ?: if (defaultMode.startsWith("tiled-")) defaultMode else "tiled-left"
-            snapTask(task, half)
-        } else
-            reopenTask(task, "fullscreen")
+        val current = lastSnap[task.id]
+        if (current == "maximized" && task.windowingMode == WINDOWING_MODE_FREEFORM) {
+            // Maximised: back to the half it came from
+            snapTask(task, preMaximizeSnap.remove(task.id) ?: defaultHalf())
+        } else if (task.windowingMode == WINDOWING_MODE_FULLSCREEN && current != "maximized") {
+            // True full screen (e.g. opened that way): bring it into a half
+            snapTask(task, current ?: defaultHalf())
+        } else {
+            if (current != null && current != "maximized") preMaximizeSnap[task.id] = current
+            snapTask(task, "maximized")
+            activityManager.moveTaskToFront(task.id, 0)
+        }
     }
 
     /** Reopens an existing window in a new mode, in whichever profile it runs. */
