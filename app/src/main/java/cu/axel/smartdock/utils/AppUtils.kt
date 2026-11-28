@@ -16,6 +16,7 @@ import android.os.Process
 import android.os.SystemClock
 import android.os.UserManager
 import android.view.Display
+import android.view.WindowManager
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.net.toUri
 import androidx.preference.PreferenceManager
@@ -352,6 +353,11 @@ object AppUtils {
     fun makeLaunchBounds(
         context: Context, mode: String, dockHeight: Int, displayId: Int = Display.DEFAULT_DISPLAY
     ): Rect {
+        // The whole display, including behind the status bar and dock. Used as a stepping
+        // stone to full screen so the app can draw edge to edge.
+        if (mode == "display")
+            return Rect((context.getSystemService(Context.WINDOW_SERVICE) as WindowManager)
+                .currentWindowMetrics.bounds)
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
         var left = 0
         var top = 0

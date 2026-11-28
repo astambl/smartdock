@@ -1688,17 +1688,17 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         if (mode == "fullscreen" && task.windowingMode == WINDOWING_MODE_FREEFORM) {
             // Clear any leftover half-width size first (like Android's maximise button),
             // otherwise the full-screen window can stay drawn on one half
-            reopenTaskDirect(task, "maximized")
-            resizeTaskTo(task.id, "maximized")
+            reopenTaskDirect(task, "display")
+            resizeTaskTo(task.id, "display")
             dockHandler.postDelayed({ reopenTaskDirect(task, "fullscreen") }, 250)
             return
         }
         if (mode == "fullscreen") {
             // Already full screen but possibly stuck at half width: float it full size,
             // then return it to full screen
-            reopenTaskDirect(task, "maximized")
+            reopenTaskDirect(task, "display")
             dockHandler.postDelayed({
-                resizeTaskTo(task.id, "maximized")
+                resizeTaskTo(task.id, "display")
                 reopenTaskDirect(task, "fullscreen")
             }, 300)
             return
