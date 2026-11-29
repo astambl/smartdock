@@ -3029,7 +3029,15 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
 
         searchEt.setOnKeyListener { _, code, event ->
             if (event.action == KeyEvent.ACTION_DOWN) {
-                if (code == KeyEvent.KEYCODE_ENTER && searchEt.text.toString().length > 1) {
+                val topApp = (appsGv.adapter as? AppAdapter)?.firstResult()
+                if (code == KeyEvent.KEYCODE_ENTER && topApp != null &&
+                    sharedPreferences.getBoolean("fork_enter_opens_app", true)
+                ) {
+                    // Enter opens the first app in the results
+                    onAppClicked(topApp, searchEt)
+                    if (topApp.packageName != "$packageName.calc" && appMenuVisible) hideAppMenu()
+                    true
+                } else if (code == KeyEvent.KEYCODE_ENTER && searchEt.text.toString().length > 1) {
                     try {
                         launchApp(
                             null, null,

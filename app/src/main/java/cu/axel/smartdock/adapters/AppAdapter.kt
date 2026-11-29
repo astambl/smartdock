@@ -95,6 +95,10 @@ class AppAdapter(
         viewHolder.bind(app, listener)
     }
 
+    /** The top search result, or null when nothing is being searched or nothing matched */
+    fun firstResult(): App? =
+        if (::query.isInitialized && query.length > 1) apps.firstOrNull() else null
+
     override fun getItemCount(): Int {
         return apps.size
     }
@@ -130,11 +134,12 @@ class AppAdapter(
                     )
                 )
             } else {
+                val q = query.lowercase(Locale.getDefault())
                 for (app in allApps) {
-                    if (app.name.lowercase(Locale.getDefault())
-                            .contains(query.lowercase(Locale.getDefault()))
-                    ) results.add(app)
+                    if (app.name.lowercase(Locale.getDefault()).contains(q)) results.add(app)
                 }
+                // Names that start with what was typed come first, so Enter opens the best match
+                results.sortBy { if (it.name.lowercase(Locale.getDefault()).startsWith(q)) 0 else 1 }
             }
             apps = results
             this.query = query

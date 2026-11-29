@@ -63,6 +63,13 @@
             android:title="@string/fork_hidden_apps_title"
             android:summary="@string/fork_hidden_apps_summary" />
     </PreferenceCategory>
+    <PreferenceCategory android:title="@string/fork_app_menu">
+        <SwitchPreferenceCompat
+            android:key="fork_enter_opens_app"
+            android:title="@string/fork_enter_opens_app_title"
+            android:summary="@string/fork_enter_opens_app_summary"
+            android:defaultValue="true" />
+    </PreferenceCategory>
     <PreferenceCategory android:title="@string/fork_troubleshooting">
         <SwitchPreferenceCompat
             android:key="fork_debug_keyboard"
