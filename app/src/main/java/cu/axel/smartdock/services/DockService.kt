@@ -3028,6 +3028,16 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         }
 
         searchEt.setOnKeyListener { _, code, event ->
+            // Backspace with the cursor at the start (e.g. nothing typed), or Back,
+            // closes the app menu
+            if (event.action == KeyEvent.ACTION_DOWN &&
+                sharedPreferences.getBoolean("fork_backspace_closes_menu", true) &&
+                ((code == KeyEvent.KEYCODE_DEL && searchEt.selectionStart == 0 &&
+                        searchEt.selectionEnd == 0) || code == KeyEvent.KEYCODE_BACK)
+            ) {
+                if (appMenuVisible) hideAppMenu()
+                return@setOnKeyListener true
+            }
             if (event.action == KeyEvent.ACTION_DOWN) {
                 val topApp = (appsGv.adapter as? AppAdapter)?.firstResult()
                 if (code == KeyEvent.KEYCODE_ENTER && topApp != null &&

@@ -69,6 +69,11 @@
             android:title="@string/fork_enter_opens_app_title"
             android:summary="@string/fork_enter_opens_app_summary"
             android:defaultValue="true" />
+        <SwitchPreferenceCompat
+            android:key="fork_backspace_closes_menu"
+            android:title="@string/fork_backspace_closes_menu_title"
+            android:summary="@string/fork_backspace_closes_menu_summary"
+            android:defaultValue="true" />
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/fork_troubleshooting">
         <SwitchPreferenceCompat
