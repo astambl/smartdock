@@ -233,7 +233,7 @@ object AppUtils {
                         AppTask(
                             taskInfo.id,
                             entry.label.toString(),
-                            taskInfo.topActivity!!.packageName,
+                            entry.componentName.packageName,
                             entry.getIcon(0),
                             windowingMode,
                             entry.componentName
@@ -517,6 +517,12 @@ object AppUtils {
     }
 
     fun containsTask(apps: ArrayList<DockApp>, task: AppTask): Int {
+        // Same app entry first (e.g. Gemini, whose window can report another package)
+        val component = task.componentName
+        if (component != null)
+            for (i in apps.indices) {
+                if (apps[i].componentName == component) return i
+            }
         for (i in apps.indices) {
             if (apps[i].packageName == task.packageName) return i
         }
