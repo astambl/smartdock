@@ -95,7 +95,11 @@ object AppUtils {
                 val userHandle = userManager.getUserForSerialNumber(info[1].toLong())
                 val list = launcherApps.getActivityList(packageName, userHandle)
                 if (list.isNullOrEmpty()) unpinApp(context, packageName, type)
-                appsInfo.addAll(list)
+                val pinnedComponent = info.getOrNull(2)
+                val exact = pinnedComponent?.let { c ->
+                    list?.firstOrNull { it.componentName.flattenToString() == c }
+                }
+                if (exact != null) appsInfo.add(exact) else appsInfo.addAll(list)
             }
         }
 
@@ -116,7 +120,9 @@ object AppUtils {
     fun pinApp(context: Context, app: App, type: String) {
         val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
         val file = File(context.filesDir, type)
-        file.appendText("${app.packageName} ${userManager.getSerialNumberForUser(app.userHandle)}\n")
+        // Third field: the exact app entry, for packages with several (e.g. Google + Gemini)
+        val component = app.componentName?.flattenToString()?.let { " $it" } ?: ""
+        file.appendText("${app.packageName} ${userManager.getSerialNumberForUser(app.userHandle)}$component\n")
     }
 
     fun unpinApp(context: Context, packageName: String, type: String) {
@@ -220,7 +226,20 @@ object AppUtils {
                             profileApp.user
                         )
                     )
-                else
+                else if (launcherEntryFor(taskInfo, launcherApps) != null) {
+                    // Opened from a specific app entry (e.g. Gemini inside the Google app)
+                    val entry = launcherEntryFor(taskInfo, launcherApps)!!
+                    appTasks.add(
+                        AppTask(
+                            taskInfo.id,
+                            entry.label.toString(),
+                            taskInfo.topActivity!!.packageName,
+                            entry.getIcon(0),
+                            windowingMode,
+                            entry.componentName
+                        )
+                    )
+                } else
                     appTasks.add(
                         AppTask(
                             taskInfo.id,
@@ -254,6 +273,25 @@ object AppUtils {
         val profile = launcherApps.profiles.firstOrNull { it.hashCode() == userId } ?: return null
         val packageName = taskInfo.topActivity?.packageName ?: return null
         return launcherApps.getActivityList(packageName, profile).firstOrNull()
+    }
+
+    /**
+     * The launcher entry a window was opened from, when its package has more than one
+     * (e.g. Google and Gemini). Null for ordinary single-entry apps.
+     */
+    private fun launcherEntryFor(
+        taskInfo: ActivityManager.RunningTaskInfo,
+        launcherApps: LauncherApps?
+    ): LauncherActivityInfo? {
+        if (launcherApps == null) return null
+        val base = taskInfo.baseIntent.component ?: taskInfo.baseActivity ?: return null
+        val entries = try {
+            launcherApps.getActivityList(base.packageName, Process.myUserHandle())
+        } catch (_: Exception) {
+            return null
+        }
+        if (entries.size < 2) return null
+        return entries.firstOrNull { it.componentName == base }
     }
 
     private fun isInstalled(packageManager: PackageManager, taskInfo: ActivityManager.RunningTaskInfo) =

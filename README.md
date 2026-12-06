@@ -20,6 +20,7 @@
 > - **Windows fit between the status bar and the dock:** snapped, maximised and full-height windows start just below the status bar and end precisely at the top of the dock. Snapped windows re-fit if the dock's height changes.
 > - **Keyboard shortcuts:** Alt+P now pins or unpins the dock, and the Alt+P "open settings" shortcut has been removed. Alt+W no longer does anything, so it's free for the Titan 2's number keys. Alt+D (go to the desktop) is off by default and can be turned back on in *Settings → Keyboard shortcuts*.
 > - **Enter opens the top app:** when searching in the app menu, pressing Enter opens the first matching app (apps whose names start with what you typed are listed first). If nothing matches, Enter searches the web as before. Backspace with the cursor at the start of the search box (or nothing typed), or Back, closes the menu.
+> - **Apps that share a package open correctly:** for apps like Gemini, which lives inside the Google app, SmartDock opens and pins the exact entry you picked, and its windows show as Gemini on the dock.
 > - **Hide apps from the dock:** long-press a dock icon → *Hide from dock*, or manage the list in *Settings → Multitasking → Hidden apps*. Useful for background apps such as the Titan 2's subdisplay launcher.
 >
 > All of these can be turned on or off in **Settings → Multitasking**.

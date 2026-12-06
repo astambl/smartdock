@@ -561,7 +561,7 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         if (tasks.size == 1) {
             val taskId = tasks[0].id
             if (taskId == -1)
-                launchApp(null, app.packageName)
+                launchApp(null, app.packageName, app = app)
             else
                 activityManager.moveTaskToFront(taskId, 0)
         } else if (tasks.size > 1) {
@@ -590,7 +590,7 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
                 windowManager.removeView(view)
             }
             windowManager.addView(view, layoutParams)
-        } else launchApp(getDefaultLaunchMode(app.packageName), app.packageName)
+        } else launchApp(getDefaultLaunchMode(app.packageName), app.packageName, app = app)
         if (getDefaultLaunchMode(app.packageName) == "fullscreen") {
             if (isPinned && sharedPreferences.getBoolean("auto_unpin", true)) {
                 unpinDock()
@@ -1270,7 +1270,13 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
                 options.toBundle()
             )
         else {
-            val launchIntent: Intent? = if (intent == null && packageName != null)
+            val component = app?.componentName
+            val launchIntent: Intent? = if (intent == null && component != null)
+                // Open the exact entry picked (e.g. Gemini, not the Google app it lives in)
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                    .setComponent(component)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+            else if (intent == null && packageName != null)
                 packageManager.getLaunchIntentForPackage(packageName)
             else
                 intent!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
