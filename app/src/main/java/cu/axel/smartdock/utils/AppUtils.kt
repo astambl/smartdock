@@ -290,8 +290,10 @@ object AppUtils {
         } catch (_: Exception) {
             return null
         }
-        if (entries.size < 2) return null
+        // Ordinary app: one entry and the window stays in its own package
+        if (entries.size < 2 && base.packageName == taskInfo.topActivity?.packageName) return null
         return entries.firstOrNull { it.componentName == base }
+            ?: if (base.packageName != taskInfo.topActivity?.packageName) entries.firstOrNull() else null
     }
 
     private fun isInstalled(packageManager: PackageManager, taskInfo: ActivityManager.RunningTaskInfo) =
