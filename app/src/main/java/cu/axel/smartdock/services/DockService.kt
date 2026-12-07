@@ -51,6 +51,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.Process
+import android.os.SystemClock
 import android.provider.Settings
 import android.service.notification.StatusBarNotification
 import android.util.Log
@@ -150,6 +151,9 @@ import java.net.URLEncoder
 const val DOCK_SERVICE_CONNECTED = "service_connected"
 const val ACTION_BIND_NOTIFICATION_SERVICE = "bind_notification_service"
 const val ACTION_LAUNCH_APP = "launch_app"
+
+/** A keyboard closing this soon after its app was shrunk means the resize closed it */
+private const val RESIZE_FOCUS_LOSS_MS = 1200L
 const val DESKTOP_APP_PINNED = "desktop_app_pinned"
 const val DOCK_SERVICE_ACTION = "dock_service_action"
 
@@ -769,7 +773,8 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         debug.append("typing in text field=$typing\n")
         debug.append("keyboard h=$result  lift=$keyboardLift  hidden=$hiddenForKeyboard  " +
                 "mode=${sharedPreferences.getString("fork_keyboard_mode", "above")}  " +
-                "dock h=${dock?.height}  dockTop=${AppUtils.dockTopOnScreen}")
+                "dock h=${dock?.height}  dockTop=${AppUtils.dockTopOnScreen}\n" +
+                "keep size while typing: ${keepSizeWhileTyping.joinToString().ifEmpty { "none" }}")
         showKeyboardDebug(debug.toString())
         return result
     }
@@ -833,6 +838,15 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         val hide = mode == "hide" && height > 0
         val lift = if (mode == "above") height else 0
         if (hide == hiddenForKeyboard && lift == keyboardLift) return
+        // Some apps drop focus from the text box when their window is resized, which
+        // closes the keyboard, which grows the window back, and so on. If the keyboard
+        // closes right after we shrank the app being typed in, leave that app's window
+        // alone while typing from now on.
+        if (lift == 0 && keyboardLift > 0 && AppUtils.dockLift > 0) {
+            val shrunk = lastShrunkTypingPackage
+            if (shrunk != null && SystemClock.uptimeMillis() - lastShrinkAt < RESIZE_FOCUS_LOSS_MS)
+                keepSizeWhileTyping.add(shrunk)
+        }
         hiddenForKeyboard = hide
         keyboardLift = lift
         dockView.visibility = if (hide) View.GONE else View.VISIBLE
@@ -857,9 +871,29 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         val target = if (shrink) keyboardLift else 0
         if (target == AppUtils.dockLift) return@Runnable
         AppUtils.dockLift = target
+        val typingPackage = if (target > 0) typingPackage() else null
+        lastShrunkTypingPackage = null
         freshFreeformTasks().forEach { task ->
-            lastSnap[task.id]?.let { resizeTaskTo(task.id, it) }
+            val mode = lastSnap[task.id] ?: return@forEach
+            // Apps known to lose the text box when resized keep their size while typing
+            if (target > 0 && task.packageName in keepSizeWhileTyping) return@forEach
+            if (target > 0 && task.packageName == typingPackage) {
+                lastShrunkTypingPackage = typingPackage
+                lastShrinkAt = SystemClock.uptimeMillis()
+            }
+            resizeTaskTo(task.id, mode)
         }
+    }
+
+    /** Apps whose text box loses focus when their window is resized (for this session) */
+    private val keepSizeWhileTyping = HashSet<String>()
+    private var lastShrunkTypingPackage: String? = null
+    private var lastShrinkAt = 0L
+
+    private fun typingPackage(): String? = try {
+        findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.packageName?.toString()
+    } catch (_: Exception) {
+        null
     }
 
     private fun scheduleWindowFit() {
