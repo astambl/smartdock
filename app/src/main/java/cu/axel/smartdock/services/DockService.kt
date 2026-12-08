@@ -828,8 +828,20 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
     private fun updateDockForKeyboard() {
         val dockView = dock ?: return
         if (!::dockLayoutParams.isInitialized) return
-        val mode = sharedPreferences.getString("fork_keyboard_mode", "above")!!
+        var mode = sharedPreferences.getString("fork_keyboard_mode", "above")!!
         val height = if (mode == "top") 0 else keyboardHeight()
+        // Apps that lose the text box when resized: hide the dock instead of lifting it
+        // (so nothing gets resized) while typing in them
+        if (mode == "above" && height > 0) {
+            val typingIn = try {
+                findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.packageName?.toString()
+            } catch (_: Exception) {
+                null
+            }
+            if (typingIn != null &&
+                typingIn in sharedPreferences.getStringSet("fork_no_resize_apps", emptySet())!!
+            ) mode = "hide"
+        }
         val hide = mode == "hide" && height > 0
         val lift = if (mode == "above") height else 0
         if (hide == hiddenForKeyboard && lift == keyboardLift) return
