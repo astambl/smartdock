@@ -50,4 +50,6 @@
     <string name="fork_backspace_closes_menu_summary">Pressing Backspace with the cursor at the start of the search box (or with nothing typed), or pressing Back, closes the app menu</string>
     <string name="fork_no_resize_apps_title">Apps not to resize while typing</string>
     <string name="fork_no_resize_apps_summary">For apps that lose the text box when their window changes size: while typing in them, windows keep their size and the dock hides instead of moving above the keyboard</string>
+    <string name="fork_hide_for_shade_title">Hide dock under notifications</string>
+    <string name="fork_hide_for_shade_summary">Hide the dock while the notification shade or quick settings are pulled down</string>
 </resources>

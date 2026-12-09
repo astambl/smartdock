@@ -50,6 +50,11 @@
             android:title="@string/fork_shrink_while_typing_title"
             android:summary="@string/fork_shrink_while_typing_summary"
             android:defaultValue="true" />
+        <SwitchPreferenceCompat
+            android:key="fork_hide_for_shade"
+            android:title="@string/fork_hide_for_shade_title"
+            android:summary="@string/fork_hide_for_shade_summary"
+            android:defaultValue="true" />
         <cu.axel.smartdock.preferences.AppChooserMultiplePreference
             android:key="fork_no_resize_apps"
             android:title="@string/fork_no_resize_apps_title"

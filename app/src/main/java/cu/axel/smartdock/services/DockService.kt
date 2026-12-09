@@ -776,6 +776,24 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
 
     private var lastKeyboardHeight = 0
 
+    /** True while the notification shade or quick settings are pulled down */
+    private fun isNotificationShadeOpen(): Boolean {
+        if (!sharedPreferences.getBoolean("fork_hide_for_shade", true)) return false
+        val screenHeight = windowManager.currentWindowMetrics.bounds.height()
+        return try {
+            (windowsOnAllDisplays.get(Display.DEFAULT_DISPLAY) ?: windows).any { w ->
+                if (w.type != AccessibilityWindowInfo.TYPE_SYSTEM) return@any false
+                val bounds = Rect()
+                w.getBoundsInScreen(bounds)
+                // The closed status bar is a thin strip; the open shade covers most of the screen
+                bounds.height() > screenHeight / 3 &&
+                        w.root?.packageName?.toString() == "com.android.systemui"
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun isTypingInTextField() = try {
         findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.isEditable == true
     } catch (_: Exception) {
@@ -842,7 +860,7 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
                 typingIn in sharedPreferences.getStringSet("fork_no_resize_apps", emptySet())!!
             ) mode = "hide"
         }
-        val hide = mode == "hide" && height > 0
+        val hide = (mode == "hide" && height > 0) || isNotificationShadeOpen()
         val lift = if (mode == "above") height else 0
         if (hide == hiddenForKeyboard && lift == keyboardLift) return
         hiddenForKeyboard = hide
