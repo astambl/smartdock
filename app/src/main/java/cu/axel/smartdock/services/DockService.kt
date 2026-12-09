@@ -847,7 +847,14 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         val dockView = dock ?: return
         if (!::dockLayoutParams.isInitialized) return
         var mode = sharedPreferences.getString("fork_keyboard_mode", "above")!!
-        val height = if (mode == "top") 0 else keyboardHeight()
+        // Typing in SmartDock's own search box (app menu): leave the dock and windows alone,
+        // the menu already sits above the dock
+        val typingInDock = appMenuVisible || try {
+            findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.packageName?.toString() == packageName
+        } catch (_: Exception) {
+            false
+        }
+        val height = if (mode == "top" || typingInDock) 0 else keyboardHeight()
         // Apps that lose the text box when resized: hide the dock instead of lifting it
         // (so nothing gets resized) while typing in them
         if (mode == "above" && height > 0) {
