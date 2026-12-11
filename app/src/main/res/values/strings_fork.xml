@@ -57,4 +57,6 @@
     <string name="fork_key_press_now">Press the button or key combination you want to use, for example Ctrl+D, a function key, or a spare button. Press Back to cancel.</string>
     <string name="fork_key_clear">Clear</string>
     <string name="fork_key_needs_modifier">That key types a character. Hold Alt, Ctrl, Shift or Meta with it, or choose a non-typing button</string>
+    <string name="fork_down_swipe_distance_title">Swipe-down distance to close (dp)</string>
+    <string name="fork_down_swipe_distance_summary">How far you need to drag down on an icon to close the app. Lower is easier, but taps are more likely to close apps by mistake</string>
 </resources>

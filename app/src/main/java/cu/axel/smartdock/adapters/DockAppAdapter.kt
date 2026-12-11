@@ -27,6 +27,7 @@ class DockAppAdapter(
     private val iconTheming: Boolean
     private val tintIndicators: Boolean
     private val iconSwipesEnabled: Boolean
+    private val downSwipeDp: Int
 
     interface OnDockAppClickListener {
         fun onDockAppClicked(app: DockApp, view: View)
@@ -37,6 +38,7 @@ class DockAppAdapter(
     init {
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
         iconTheming = sharedPreferences.getString("icon_pack", "") != ""
+        downSwipeDp = sharedPreferences.getInt("fork_down_swipe_distance", 3).coerceAtLeast(1)
         iconSwipesEnabled = sharedPreferences.getBoolean("fork_icon_swipes", true) ||
                 sharedPreferences.getBoolean("fork_icon_swipe_close", true)
         iconPadding =
@@ -92,7 +94,7 @@ class DockAppAdapter(
                 ColorUtils.getDrawableDominantColor(viewHolder.iconIv.drawable)
             )
         }
-        viewHolder.bind(app, listener, iconSwipesEnabled)
+        viewHolder.bind(app, listener, iconSwipesEnabled, downSwipeDp)
     }
 
     override fun getItemCount(): Int {
@@ -109,7 +111,10 @@ class DockAppAdapter(
         var taskCounter: TextView = itemView.findViewById(R.id.task_count_badge)
         var runningIndicator: View = itemView.findViewById(R.id.running_indicator)
 
-        fun bind(app: DockApp, listener: OnDockAppClickListener, iconSwipesEnabled: Boolean) {
+        fun bind(
+            app: DockApp, listener: OnDockAppClickListener, iconSwipesEnabled: Boolean,
+            downSwipeDp: Int
+        ) {
             itemView.setOnClickListener { view -> listener.onDockAppClicked(app, view) }
             itemView.setOnLongClickListener { view ->
                 listener.onDockAppLongClicked(app, view)
@@ -117,7 +122,7 @@ class DockAppAdapter(
             }
             val swipeThreshold = Utils.dpToPx(itemView.context, 30)
             // The dock sits at the bottom edge, so there's little room to swipe down
-            val downSwipeThreshold = Utils.dpToPx(itemView.context, 6)
+            val downSwipeThreshold = Utils.dpToPx(itemView.context, downSwipeDp)
             var downX = 0f
             var downY = 0f
             var swiped = false
