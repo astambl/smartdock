@@ -121,6 +121,7 @@ import cu.axel.smartdock.dialogs.NotificationPermissionDialog
 import cu.axel.smartdock.models.Action
 import cu.axel.smartdock.models.App
 import cu.axel.smartdock.models.AppTask
+import cu.axel.smartdock.preferences.KeyBindingPreference
 import cu.axel.smartdock.models.DockApp
 import cu.axel.smartdock.models.WINDOWING_MODE_FREEFORM
 import cu.axel.smartdock.models.WINDOWING_MODE_FULLSCREEN
@@ -988,6 +989,15 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
 
     //Handle keyboard shortcuts
     override fun onKeyEvent(event: KeyEvent): Boolean {
+        // Custom button for hiding/showing the dock. Both the press and release are
+        // swallowed, so the key doesn't also type or act in the app
+        if (KeyBindingPreference.matches(
+                sharedPreferences.getString("fork_toggle_dock_key", ""), event
+            )
+        ) {
+            if (event.action == KeyEvent.ACTION_UP) togglePin()
+            return true
+        }
         if (event.action == KeyEvent.ACTION_UP) {
             if (event.isAltPressed) {
                 if (event.keyCode == KeyEvent.KEYCODE_L && sharedPreferences.getBoolean(

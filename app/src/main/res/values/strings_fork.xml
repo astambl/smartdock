@@ -52,4 +52,9 @@
     <string name="fork_no_resize_apps_summary">For apps that lose the text box when their window changes size: while typing in them, windows keep their size and the dock hides instead of moving above the keyboard</string>
     <string name="fork_hide_for_shade_title">Hide dock under notifications</string>
     <string name="fork_hide_for_shade_summary">Hide the dock while the notification shade or quick settings are pulled down</string>
+    <string name="fork_toggle_dock_key_title">Custom button to hide or show the dock</string>
+    <string name="fork_key_not_set">Not set. Tap to choose a button or key combination</string>
+    <string name="fork_key_press_now">Press the button or key combination you want to use, for example Ctrl+D, a function key, or a spare button. Press Back to cancel.</string>
+    <string name="fork_key_clear">Clear</string>
+    <string name="fork_key_needs_modifier">That key types a character. Hold Alt, Ctrl, Shift or Meta with it, or choose a non-typing button</string>
 </resources>
