@@ -692,14 +692,19 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         // The dock sits on the bottom edge when at rest, so its top is the screen
         // height minus its own height (works even while lifted above a keyboard)
         if (hiddenForKeyboard) return
-        val newTop = if (isPinned && dockView.visibility == View.VISIBLE && dockView.height > 0)
-            windowManager.currentWindowMetrics.bounds.height() - dockView.height
-        else null
+        val screenHeight = windowManager.currentWindowMetrics.bounds.height()
+        val newTop = when {
+            // Dock hidden: windows can use the full height
+            !isPinned -> screenHeight
+            dockView.visibility == View.VISIBLE && dockView.height > 0 ->
+                screenHeight - dockView.height
+            else -> return
+        }
         val oldTop = AppUtils.dockTopOnScreen
         if (newTop == oldTop) return
         AppUtils.dockTopOnScreen = newTop
-        if (oldTop == null || newTop == null || abs(newTop - oldTop) < 2) return
-        // Dock size changed: re-fit windows that are snapped to a half
+        if (oldTop == null || abs(newTop - oldTop) < 2) return
+        // Dock hidden, shown or resized: re-fit windows that are snapped or maximised
         freshFreeformTasks().forEach { task ->
             lastSnap[task.id]?.let { resizeTaskTo(task.id, it) }
         }
@@ -1213,6 +1218,8 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         pinBtn.setImageResource(R.drawable.ic_pin)
         if (dockLayout.isGone)
             showDock()
+        // Fit windows back above the dock once it has slid in
+        dockHandler.postDelayed({ updateDockTop() }, 350)
     }
 
     private fun unpinDock() {
@@ -1220,10 +1227,15 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         isPinned = false
         if (dockLayout.isVisible)
             hideDock(500)
+        // Let windows use the space the dock leaves
+        updateDockTop()
     }
 
     private fun hideDock(delay: Int) {
         dockHandler.removeCallbacksAndMessages(null)
+        // That also cancelled the keyboard checks; let them restart
+        keyboardPollRunning = false
+        checkKeyboard()
         dockHandler.postDelayed({
             if (!isPinned) {
                 val animation = AnimationUtils.loadAnimation(context, R.anim.slide_down)
