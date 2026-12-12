@@ -59,4 +59,20 @@
     <string name="fork_key_needs_modifier">That key types a character. Hold Alt, Ctrl, Shift or Meta with it, or choose a non-typing button</string>
     <string name="fork_down_swipe_distance_title">Swipe-down distance to close (dp)</string>
     <string name="fork_down_swipe_distance_summary">How far you need to drag down on an icon to close the app. Lower is easier, but taps are more likely to close apps by mistake</string>
+    <string name="fork_folders_category">Folders</string>
+    <string name="fork_folders_title">Dock folders</string>
+    <string name="fork_folders_summary">Rename folders, change their colour, show an emoji instead of app previews, or delete them. Add apps with a long-press on the dock: Add to folder…</string>
+    <string name="fork_no_folders">You don\'t have any folders yet. Long-press an app on the dock and choose Add to folder… to make one.</string>
+    <string name="fork_rename_folder">Rename</string>
+    <string name="fork_folder_colour">Colour</string>
+    <string name="fork_folder_emoji">Emoji or letter</string>
+    <string name="fork_folder_emoji_hint">Shown on the folder instead of the 2×2 app preview. Leave empty to show the preview.</string>
+    <string name="fork_delete_folder">Delete folder</string>
+    <string name="fork_add_to_folder">Add to folder…</string>
+    <string name="fork_new_folder">New folder</string>
+    <string name="fork_folder_default_name">Folder %d</string>
+    <string name="fork_removed_from_folder">Removed %1$s from %2$s</string>
+    <string name="fork_more_apps">More</string>
+    <string name="fork_overflow_title">» button for icons that don\'t fit</string>
+    <string name="fork_overflow_summary">When there are more icons than fit on the dock, the extra ones go behind a » button</string>
 </resources>

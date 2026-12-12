@@ -22,6 +22,8 @@
 > - **Enter opens the top app:** when searching in the app menu, pressing Enter opens the first matching app (apps whose names start with what you typed are listed first). If nothing matches, Enter searches the web as before. Backspace with the cursor at the start of the search box (or nothing typed), or Back, closes the menu.
 > - **Apps that share a package open correctly:** for apps like Gemini, which lives inside the Google app, SmartDock opens and pins the exact entry you picked, and its windows show as Gemini on the dock.
 > - **Dock hides under notifications:** pulling down the notification shade or quick settings hides the dock until you close them.
+> - **Dock folders:** long-press an app → *Add to folder…* to group apps under one icon (a 2×2 preview of its apps, or an emoji you choose). Tap the folder to open a panel of its apps, where the usual swipes work too; long-press an app in the panel to remove it. Open apps still get their own dock icon so gestures work in one step. Rename, recolour or delete folders in *Settings → Multitasking → Dock folders*.
+> - **» overflow:** icons that don't fit on the dock go behind a » button instead of disappearing off the edge.
 > - **Hide apps from the dock:** long-press a dock icon → *Hide from dock*, or manage the list in *Settings → Multitasking → Hidden apps*. Useful for background apps such as the Titan 2's subdisplay launcher.
 >
 > All of these can be turned on or off in **Settings → Multitasking**.

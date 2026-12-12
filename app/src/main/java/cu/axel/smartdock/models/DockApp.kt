@@ -9,6 +9,9 @@ class DockApp : App {
     val tasks: ArrayList<AppTask>
     /** Set when this dock entry is an app pair */
     var pair: List<App>? = null
+    /** Set when this dock entry is a folder */
+    var folder: cu.axel.smartdock.utils.FolderStore.Folder? = null
+    var folderApps: List<App> = emptyList()
 
     constructor(
         name: String, packageName: String, icon: Drawable,
@@ -29,5 +32,5 @@ class DockApp : App {
     }
 
     override val icon: Drawable
-        get() = if (tasks.size == 1 && pair == null) tasks[0].icon else super.icon
+        get() = if (tasks.size == 1 && pair == null && folder == null) tasks[0].icon else super.icon
 }

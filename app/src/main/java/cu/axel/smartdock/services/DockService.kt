@@ -121,6 +121,8 @@ import cu.axel.smartdock.dialogs.NotificationPermissionDialog
 import cu.axel.smartdock.models.Action
 import cu.axel.smartdock.models.App
 import cu.axel.smartdock.models.AppTask
+import cu.axel.smartdock.adapters.PanelAppAdapter
+import cu.axel.smartdock.utils.FolderStore
 import cu.axel.smartdock.preferences.KeyBindingPreference
 import cu.axel.smartdock.models.DockApp
 import cu.axel.smartdock.models.WINDOWING_MODE_FREEFORM
@@ -153,6 +155,8 @@ const val ACTION_BIND_NOTIFICATION_SERVICE = "bind_notification_service"
 const val ACTION_LAUNCH_APP = "launch_app"
 const val DESKTOP_APP_PINNED = "desktop_app_pinned"
 const val DOCK_SERVICE_ACTION = "dock_service_action"
+
+private const val OVERFLOW_KEY = "overflow:"
 
 class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, OnTouchListener,
     OnAppClickListener, OnDockAppClickListener, OnNotificationClickListener {
@@ -264,7 +268,11 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
     private var appPairs: List<List<App>> = emptyList()
 
     /** Dock pinned list in order: a single app or an app pair */
-    private class DockEntry(val key: String, val app: App?, val pair: List<App>?, val icon: Drawable?)
+    private class DockEntry(
+        val key: String, val app: App?, val pair: List<App>?, val icon: Drawable?,
+        val folder: FolderStore.Folder? = null, val folderApps: List<App> = emptyList()
+    )
+    private var folderApps: List<List<App>> = emptyList()
     private var dockEntries: List<DockEntry> = emptyList()
     private lateinit var dateTv: TextClock
     private var maxApps = 0
@@ -487,6 +495,12 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
 
     private fun getDockAppActions(app: DockApp): ArrayList<Action> {
         val actions = ArrayList<Action>()
+        if (app.folder != null) {
+            actions.add(Action(R.drawable.ic_arrow_right, getString(R.string.move)))
+            actions.add(Action(R.drawable.ic_close, getString(R.string.fork_delete_folder)))
+            return actions
+        }
+        if (app.packageName == OVERFLOW_KEY) return actions
         if (app.pair != null) {
             actions.add(Action(R.drawable.ic_close, getString(R.string.unpair)))
             actions.add(Action(R.drawable.ic_arrow_right, getString(R.string.move)))
@@ -506,6 +520,7 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
             actions.add(Action(R.drawable.ic_close, getString(R.string.close)))
         }
         actions.add(Action(R.drawable.ic_snap_left, getString(R.string.pair_with)))
+        actions.add(Action(R.drawable.ic_folder, getString(R.string.fork_add_to_folder)))
         actions.add(Action(R.drawable.ic_unpin, getString(R.string.fork_hide_from_dock)))
         return actions
     }
@@ -535,6 +550,14 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
     }
 
     override fun onDockAppClicked(app: DockApp, anchor: View) {
+        app.folder?.let { folder ->
+            showAppsPanel(folder.name, panelItems(app.folderApps), folder)
+            return
+        }
+        if (app.packageName == OVERFLOW_KEY) {
+            showAppsPanel(getString(R.string.fork_more_apps), overflowApps, null)
+            return
+        }
         app.pair?.let { pair ->
             if (!sharedPreferences.getBoolean("fork_double_tap_swap", true)) {
                 launchPair(pair)
@@ -614,6 +637,7 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
     }
 
     private fun handleDockAppSwipe(app: DockApp, direction: OnSwipeListener.Direction): Boolean {
+        if (app.folder != null || app.packageName == OVERFLOW_KEY) return false
         val pair = app.pair
         if (pair != null) {
             if (direction != OnSwipeListener.Direction.DOWN ||
@@ -1567,11 +1591,30 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         actionsLv.adapter = AppActionsAdapter(context, getDockAppActions(app))
         var inSnapMenu = false
         var pairMenu: List<App>? = null
+        var folderMenu: List<FolderStore.Folder>? = null
         actionsLv.setOnItemClickListener { adapterView, _, position, _ ->
             if (adapterView.getItemAtPosition(position) is Action) {
                 val action = adapterView.getItemAtPosition(position) as Action
                 val pairChoice = pairMenu?.getOrNull(position - 1)
-                if (pairChoice != null && action.text.isNotBlank()) {
+                val folderMenuNow = folderMenu
+                if (folderMenuNow != null && action.text.isNotBlank()) {
+                    // position 1 = new folder, then existing folders
+                    addToFolder(app, folderMenuNow.getOrNull(position - 2))
+                    windowManager.removeView(view)
+                } else if (action.text == getString(R.string.fork_add_to_folder) && folderMenu == null) {
+                    val folders = FolderStore.read(context)
+                    folderMenu = folders
+                    val actions = ArrayList<Action>()
+                    actions.add(Action(R.drawable.ic_arrow_back, ""))
+                    actions.add(Action(R.drawable.ic_folder, getString(R.string.fork_new_folder)))
+                    folders.forEach { actions.add(Action(R.drawable.ic_folder, it.name)) }
+                    actionsLv.adapter = AppActionsAdapter(context, actions)
+                } else if (action.text == getString(R.string.fork_delete_folder) && app.folder != null) {
+                    FolderStore.delete(context, app.folder!!)
+                    loadPinnedApps()
+                    updateRunningTasks(true)
+                    windowManager.removeView(view)
+                } else if (pairChoice != null && action.text.isNotBlank()) {
                     savePair(app, pairChoice)
                     windowManager.removeView(view)
                 } else if (action.text == getString(R.string.fork_hide_from_dock)) {
@@ -1686,6 +1729,7 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
                 } else if (action.text.isBlank()) {
                     inSnapMenu = false
                     pairMenu = null
+                    folderMenu = null
                     actionsLv.adapter = AppActionsAdapter(context, getDockAppActions(app))
                 }
             }
@@ -2117,11 +2161,16 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         val userManager = getSystemService(USER_SERVICE) as UserManager
         val entries = ArrayList<DockEntry>()
         val remaining = pinnedApps.toMutableList()
+        val folders = FolderStore.read(context)
         if (dockListFile.exists())
             for (line in dockListFile.readLines()) {
                 val key = line.trim().split(" ")[0]
                 if (key.isEmpty()) continue
-                if (key.startsWith("pair:")) {
+                if (key.startsWith("folder:")) {
+                    val folder = folders.firstOrNull { it.key == key } ?: continue
+                    val apps = folder.entries.mapNotNull { FolderStore.resolve(context, it) }
+                    entries.add(DockEntry(key, null, null, folderIcon(folder, apps), folder, apps))
+                } else if (key.startsWith("pair:")) {
                     val parts = key.removePrefix("pair:").split(":")
                     if (parts.size != 4) continue
                     val apps = listOf(0, 2).mapNotNull { i ->
@@ -2142,6 +2191,198 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         remaining.forEach { entries.add(DockEntry(it.packageName, it, null, null)) }
         dockEntries = entries
         appPairs = entries.mapNotNull { it.pair }
+        folderApps = entries.filter { it.folder != null }.map { it.folderApps }
+    }
+
+    private fun isInFolder(app: App) = folderApps.any { list ->
+        list.any {
+            it.packageName == app.packageName && it.userHandle == app.userHandle &&
+                    (app.componentName == null || it.componentName == app.componentName)
+        }
+    }
+
+    /** Adds an app to a folder, or to a new one when [target] is null */
+    private fun addToFolder(app: App, target: FolderStore.Folder?) {
+        val folders = FolderStore.read(context)
+        val entry = FolderStore.entryFor(context, app)
+        var folder = target?.let { t -> folders.firstOrNull { it.id == t.id } }
+        if (folder == null) {
+            folder = FolderStore.Folder(
+                System.currentTimeMillis().toString(),
+                getString(R.string.fork_folder_default_name, folders.size + 1),
+                FolderStore.colors[0].second, "", ArrayList()
+            )
+            folders.add(folder)
+            FolderStore.addToDock(context, folder)
+        }
+        if (entry !in folder.entries) folder.entries.add(entry)
+        FolderStore.write(context, folders)
+        loadPinnedApps()
+        updateRunningTasks(true)
+    }
+
+    private fun removeFromFolder(folder: FolderStore.Folder, app: App) {
+        val folders = FolderStore.read(context)
+        val stored = folders.firstOrNull { it.id == folder.id } ?: return
+        stored.entries.removeAll { FolderStore.sameApp(context, it, app) }
+        FolderStore.write(context, folders)
+        loadPinnedApps()
+        updateRunningTasks(true)
+    }
+
+    /** Folder icon: its colour with a single emoji/letter, or a 2x2 preview of its apps */
+    private fun folderIcon(folder: FolderStore.Folder, apps: List<App>): Drawable {
+        val size = 192
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        paint.color = folder.color
+        canvas.drawRoundRect(0f, 0f, size.toFloat(), size.toFloat(), 44f, 44f, paint)
+        if (folder.emoji.isNotBlank()) {
+            paint.color = android.graphics.Color.WHITE
+            paint.textSize = 104f
+            paint.textAlign = android.graphics.Paint.Align.CENTER
+            val y = size / 2f - (paint.descent() + paint.ascent()) / 2f
+            canvas.drawText(folder.emoji.trim(), size / 2f, y, paint)
+        } else {
+            val pad = 20
+            val gap = 12
+            val cell = (size - 2 * pad - gap) / 2
+            apps.take(4).forEachIndexed { i, app ->
+                val x = pad + (i % 2) * (cell + gap)
+                val y = pad + (i / 2) * (cell + gap)
+                val icon = app.icon.constantState?.newDrawable()?.mutate() ?: app.icon
+                icon.setBounds(x, y, x + cell, y + cell)
+                icon.draw(canvas)
+            }
+        }
+        return BitmapDrawable(resources, bitmap)
+    }
+
+    /** Folder apps as dock entries, with any open windows attached so gestures work */
+    private fun panelItems(apps: List<App>): List<DockApp> = apps.map { app ->
+        DockApp(app.name, app.packageName, app.icon, app.componentName, app.userHandle).also { dockApp ->
+            tasks.filter {
+                it.userHandle == app.userHandle && (it.componentName == app.componentName ||
+                        it.packageName == app.packageName)
+            }.forEach { dockApp.addTask(it) }
+        }
+    }
+
+    private var overflowApps: List<DockApp> = emptyList()
+
+    /** Icons that don't fit on the dock go behind a » button */
+    private fun applyOverflow(apps: ArrayList<DockApp>, gridSize: Int) {
+        overflowApps = emptyList()
+        if (!sharedPreferences.getBoolean("fork_overflow", true)) return
+        val dockView = dock ?: return
+        val total = dockLayout.width
+        if (total <= 0 || gridSize <= 0) return
+        val side = maxOf(
+            dockView.findViewById<View>(R.id.nav_panel)?.width ?: 0,
+            dockView.findViewById<View>(R.id.system_tray)?.width ?: 0
+        )
+        // The icon row is centred, so both sides lose the wider of the two panels
+        val available = total - 2 * side - Utils.dpToPx(context, 8)
+        val maxItems = available / gridSize
+        if (maxItems < 2 || apps.size <= maxItems) return
+        overflowApps = ArrayList(apps.subList(maxItems - 1, apps.size))
+        while (apps.size > maxItems - 1) apps.removeAt(apps.size - 1)
+        apps.add(DockApp(getString(R.string.fork_more_apps), OVERFLOW_KEY, overflowIcon()))
+    }
+
+    private fun overflowIcon(): Drawable {
+        val size = 192
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        paint.color = 0xFF4A4A4A.toInt()
+        canvas.drawRoundRect(0f, 0f, size.toFloat(), size.toFloat(), 44f, 44f, paint)
+        paint.color = android.graphics.Color.WHITE
+        paint.textSize = 120f
+        paint.textAlign = android.graphics.Paint.Align.CENTER
+        val y = size / 2f - (paint.descent() + paint.ascent()) / 2f
+        canvas.drawText("»", size / 2f, y, paint)
+        return BitmapDrawable(resources, bitmap)
+    }
+
+    private var appsPanel: View? = null
+
+    private fun closeAppsPanel() {
+        appsPanel?.let {
+            try {
+                windowManager.removeView(it)
+            } catch (_: Exception) {
+            }
+        }
+        appsPanel = null
+    }
+
+    /** Panel above the dock for a folder or the » overflow */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun showAppsPanel(title: String, items: List<DockApp>, folder: FolderStore.Folder?) {
+        closeAppsPanel()
+        val pad = Utils.dpToPx(context, 10)
+        val textColor = TextView(context).currentTextColor
+        val panel = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad, pad, pad)
+            setBackgroundResource(R.drawable.round_rect)
+            elevation = Utils.dpToPx(context, 5).toFloat()
+        }
+        ColorUtils.applyMainColor(context, sharedPreferences, panel)
+        panel.addView(TextView(context).apply {
+            text = title
+            textSize = 14f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(textColor)
+            setPadding(pad / 2, 0, pad / 2, pad / 2)
+        })
+        val grid = RecyclerView(context)
+        grid.layoutManager = GridLayoutManager(context, minOf(4, maxOf(1, items.size)))
+        grid.adapter = PanelAppAdapter(
+            context, items, textColor,
+            sharedPreferences.getInt("fork_down_swipe_distance", 3).coerceAtLeast(1),
+            object : PanelAppAdapter.Listener {
+                override fun onPanelAppClicked(app: DockApp, view: View) {
+                    closeAppsPanel()
+                    onDockAppClicked(app, view)
+                }
+
+                override fun onPanelAppLongClicked(app: DockApp, view: View) {
+                    closeAppsPanel()
+                    if (folder != null) {
+                        removeFromFolder(folder, app)
+                        Toast.makeText(
+                            context,
+                            getString(R.string.fork_removed_from_folder, app.name, folder.name),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else
+                        showDockAppContextMenu(app, view)
+                }
+
+                override fun onPanelAppSwiped(app: DockApp, direction: OnSwipeListener.Direction): Boolean {
+                    val handled = onDockAppSwiped(app, direction)
+                    if (handled) closeAppsPanel()
+                    return handled
+                }
+            })
+        panel.addView(grid)
+        val params = Utils.makeWindowParams(-2, -2, context, preferSecondaryDisplay)
+        params.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        params.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+        params.y = Utils.dpToPx(context, 2) + dockHeight + keyboardLift
+        panel.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_OUTSIDE) closeAppsPanel()
+            false
+        }
+        try {
+            windowManager.addView(panel, params)
+            appsPanel = panel
+        } catch (_: Exception) {
+        }
     }
 
     private fun isInPair(packageName: String, user: UserHandle) =
@@ -2218,6 +2459,15 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
             val pinnedApp = entry.app
             val pair = entry.pair
             if (pinnedApp != null && pinnedApp.packageName in hiddenApps) continue
+            val folder = entry.folder
+            if (folder != null) {
+                apps.add(DockApp(folder.name, entry.key, entry.icon!!).also {
+                    it.folder = folder
+                    it.folderApps = entry.folderApps
+                })
+                continue
+            }
+            if (pinnedApp != null && isInFolder(pinnedApp)) continue
             if (pair != null)
                 apps.add(
                     DockApp("${pair[0].name} + ${pair[1].name}", entry.key, entry.icon!!)
@@ -2277,6 +2527,7 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
             }
         }
 
+        applyOverflow(apps, gridSize)
         tasksGv.layoutParams.width = gridSize * apps.size
         val adapter = tasksGv.adapter
         if (adapter is DockAppAdapter && !recreateAdapter)

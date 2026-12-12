@@ -80,6 +80,17 @@
             android:title="@string/fork_hidden_apps_title"
             android:summary="@string/fork_hidden_apps_summary" />
     </PreferenceCategory>
+    <PreferenceCategory android:title="@string/fork_folders_category">
+        <cu.axel.smartdock.preferences.FolderManagerPreference
+            android:key="fork_folders_manager"
+            android:title="@string/fork_folders_title"
+            android:summary="@string/fork_folders_summary" />
+        <SwitchPreferenceCompat
+            android:key="fork_overflow"
+            android:title="@string/fork_overflow_title"
+            android:summary="@string/fork_overflow_summary"
+            android:defaultValue="true" />
+    </PreferenceCategory>
     <PreferenceCategory android:title="@string/fork_app_menu">
         <SwitchPreferenceCompat
             android:key="fork_enter_opens_app"
