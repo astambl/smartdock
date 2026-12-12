@@ -287,15 +287,26 @@ object AppUtils {
     ): LauncherActivityInfo? {
         if (launcherApps == null) return null
         val base = taskInfo.baseIntent.component ?: taskInfo.baseActivity ?: return null
-        val entries = try {
-            launcherApps.getActivityList(base.packageName, Process.myUserHandle())
-        } catch (_: Exception) {
-            return null
-        }
+        val entries = cachedActivityList(launcherApps, base.packageName) ?: return null
         // Ordinary app: one entry and the window stays in its own package
         if (entries.size < 2 && base.packageName == taskInfo.topActivity?.packageName) return null
         return entries.firstOrNull { it.componentName == base }
             ?: if (base.packageName != taskInfo.topActivity?.packageName) entries.firstOrNull() else null
+    }
+
+    private val activityListCache = HashMap<String, Pair<Long, List<LauncherActivityInfo>>>()
+
+    /** App entries for a package, remembered for a few seconds (the dock refreshes often) */
+    private fun cachedActivityList(launcherApps: LauncherApps, packageName: String): List<LauncherActivityInfo>? {
+        val now = System.currentTimeMillis()
+        activityListCache[packageName]?.let { (time, list) -> if (now - time < 5000) return list }
+        val list = try {
+            launcherApps.getActivityList(packageName, Process.myUserHandle())
+        } catch (_: Exception) {
+            return null
+        }
+        activityListCache[packageName] = now to list
+        return list
     }
 
     private fun isInstalled(packageManager: PackageManager, taskInfo: ActivityManager.RunningTaskInfo) =

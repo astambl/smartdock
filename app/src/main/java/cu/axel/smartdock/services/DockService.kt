@@ -1394,6 +1394,9 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
                 dockHandler.postDelayed({
                     updateRunningTasks(true)
                     tasks.firstOrNull { it.packageName == packageName }?.let {
+                        // Skip if it has since been snapped somewhere else
+                        val current = lastSnap[it.id]
+                        if (current != null && current != placedMode) return@let
                         lastSnap[it.id] = placedMode
                         resizeTaskTo(it.id, placedMode)
                     }
@@ -1645,16 +1648,10 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
                         updateRunningTasks()
                     windowManager.removeView(view)
                 } else if (action.text == getString(R.string.left) && inSnapMenu) {
-                    activityManagerWrapper?.resizeTask(
-                        app.tasks[0].id,
-                        AppUtils.makeLaunchBounds(this, "tiled-left", dockHeight)
-                    )
+                    snapTask(app.tasks[0], "tiled-left")
                     windowManager.removeView(view)
                 } else if (action.text == getString(R.string.right) && inSnapMenu) {
-                    activityManagerWrapper?.resizeTask(
-                        app.tasks[0].id,
-                        AppUtils.makeLaunchBounds(this, "tiled-right", dockHeight)
-                    )
+                    snapTask(app.tasks[0], "tiled-right")
                     windowManager.removeView(view)
                 } else if (action.text == getString(R.string.left)) {
                     AppUtils.moveApp(this, app, AppUtils.DOCK_PINNED_LIST, 0)
