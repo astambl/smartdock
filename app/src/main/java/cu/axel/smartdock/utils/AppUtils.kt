@@ -89,7 +89,9 @@ object AppUtils {
         val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
         if (file.exists()) {
             for (line in file.readLines()) {
-                if (line.isBlank() || line.startsWith("pair:")) continue
+                // Pairs and folders aren't apps: skip them (otherwise they'd be treated as
+                // uninstalled apps and removed)
+                if (line.isBlank() || line.startsWith("pair:") || line.startsWith("folder:")) continue
                 val info = line.split(" ")
                 val packageName = info[0]
                 val userHandle = userManager.getUserForSerialNumber(info[1].toLong())

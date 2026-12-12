@@ -2162,6 +2162,9 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         val entries = ArrayList<DockEntry>()
         val remaining = pinnedApps.toMutableList()
         val folders = FolderStore.read(context)
+        // Put back any folder whose place on the dock went missing
+        val listed = if (dockListFile.exists()) dockListFile.readText() else ""
+        folders.filter { !listed.contains("${it.key} ") }.forEach { FolderStore.addToDock(context, it) }
         if (dockListFile.exists())
             for (line in dockListFile.readLines()) {
                 val key = line.trim().split(" ")[0]
