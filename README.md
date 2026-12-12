@@ -28,6 +28,8 @@
 >
 > All of these can be turned on or off in **Settings → Multitasking**.
 >
+> Testing: after each new build, run through [TESTING.md](TESTING.md) on the phone.
+>
 > Builds: run **Actions → Build debug apk** and download the `apk-debug` artifact.
 
 <div align="center">
