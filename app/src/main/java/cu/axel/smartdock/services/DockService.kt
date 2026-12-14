@@ -551,11 +551,11 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
 
     override fun onDockAppClicked(app: DockApp, anchor: View) {
         app.folder?.let { folder ->
-            showAppsPanel(folder.name, panelItems(app.folderApps), folder)
+            showAppsPanel(folder.name, panelItems(app.folderApps), folder, anchor)
             return
         }
         if (app.packageName == OVERFLOW_KEY) {
-            showAppsPanel(getString(R.string.fork_more_apps), overflowApps, null)
+            showAppsPanel(getString(R.string.fork_more_apps), overflowApps, null, anchor)
             return
         }
         app.pair?.let { pair ->
@@ -2320,7 +2320,9 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
 
     /** Panel above the dock for a folder or the » overflow */
     @SuppressLint("ClickableViewAccessibility")
-    private fun showAppsPanel(title: String, items: List<DockApp>, folder: FolderStore.Folder?) {
+    private fun showAppsPanel(
+        title: String, items: List<DockApp>, folder: FolderStore.Folder?, anchor: View? = null
+    ) {
         closeAppsPanel()
         val pad = Utils.dpToPx(context, 10)
         val textColor = TextView(context).currentTextColor
@@ -2371,6 +2373,22 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         panel.addView(grid)
         val params = Utils.makeWindowParams(-2, -2, context, preferSecondaryDisplay)
         params.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        if (anchor != null && anchor.isAttachedToWindow) {
+            // Centre the panel over the icon that was tapped, kept on screen
+            val location = IntArray(2)
+            anchor.getLocationOnScreen(location)
+            val iconCentre = location[0] + anchor.width / 2
+            panel.measure(
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+            )
+            val screenWidth = windowManager.currentWindowMetrics.bounds.width()
+            val margin = Utils.dpToPx(context, 4)
+            val panelWidth = panel.measuredWidth
+            params.gravity = Gravity.BOTTOM or Gravity.START
+            params.x = (iconCentre - panelWidth / 2)
+                .coerceAtMost(screenWidth - panelWidth - margin).coerceAtLeast(margin)
+        }
         params.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
         params.y = Utils.dpToPx(context, 2) + dockHeight + keyboardLift
