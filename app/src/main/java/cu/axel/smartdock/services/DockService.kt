@@ -2168,7 +2168,9 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
                 if (key.isEmpty()) continue
                 if (key.startsWith("folder:")) {
                     val folder = folders.firstOrNull { it.key == key } ?: continue
+                    // Alphabetical, for both the panel and the 2x2 preview
                     val apps = folder.entries.mapNotNull { FolderStore.resolve(context, it) }
+                        .sortedBy { it.name.lowercase() }
                     entries.add(DockEntry(key, null, null, folderIcon(folder, apps), folder, apps))
                 } else if (key.startsWith("pair:")) {
                     val parts = key.removePrefix("pair:").split(":")
