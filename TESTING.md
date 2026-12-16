@@ -59,6 +59,7 @@ Setup: Shizuku running and allowed, SmartDock accessibility on, Launch mode = Ha
 - [ ] Showing the dock again fits windows back above it.
 - [ ] After hiding and showing the dock once, tapping into a text field still lifts the dock (keyboard checks still running).
 - [ ] Pulling down notifications / quick settings hides the dock; closing them brings it back.
+- [ ] Pressing volume up/down does not hide the dock.
 
 ## 9. App menu
 - [ ] Type two or more letters and press Enter: the top match opens.
