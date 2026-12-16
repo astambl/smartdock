@@ -809,14 +809,16 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
     /** True while the notification shade or quick settings are pulled down */
     private fun isNotificationShadeOpen(): Boolean {
         if (!sharedPreferences.getBoolean("fork_hide_for_shade", true)) return false
-        val screenHeight = windowManager.currentWindowMetrics.bounds.height()
+        val screen = windowManager.currentWindowMetrics.bounds
         return try {
             (windowsOnAllDisplays.get(Display.DEFAULT_DISPLAY) ?: windows).any { w ->
                 if (w.type != AccessibilityWindowInfo.TYPE_SYSTEM) return@any false
                 val bounds = Rect()
                 w.getBoundsInScreen(bounds)
-                // The closed status bar is a thin strip; the open shade covers most of the screen
-                bounds.height() > screenHeight / 3 &&
+                // The open shade hangs from the top and spans the screen width. The closed
+                // status bar is a thin strip; the volume slider is a narrow panel at the side.
+                bounds.top <= 0 && bounds.width() >= screen.width() * 0.9 &&
+                        bounds.height() > screen.height() / 3 &&
                         w.root?.packageName?.toString() == "com.android.systemui"
             }
         } catch (_: Exception) {
