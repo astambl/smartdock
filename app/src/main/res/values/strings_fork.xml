@@ -11,7 +11,7 @@
     <string name="fork_icon_swipe_close_title">Swipe down on icon to close</string>
     <string name="fork_icon_swipe_close_summary">Swipe down on an app icon to close its window. On a pair icon, closes both apps</string>
     <string name="fork_double_tap_swap_title">Double tap to swap sides</string>
-    <string name="fork_double_tap_swap_summary">Double tap an empty part of the dock to swap the left and right windows. Double tap a pair icon to swap its apps</string>
+    <string name="fork_double_tap_swap_summary">Double tap an empty part of the dock to swap the left and right windows. Double tap a pair icon to swap its apps. Double tap an app's icon to move it left, then right, then maximised</string>
     <string name="fork_empty_half_title">Open new apps in the empty half</string>
     <string name="fork_empty_half_summary">With a half-screen launch mode, new apps open in the half the current window isn\'t using</string>
     <string name="fork_hide_paired_title">Hide apps that are in a pair</string>

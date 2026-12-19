@@ -581,6 +581,23 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
             }
             return
         }
+        // Second quick tap on a running app's icon: move it to its next position
+        // (left -> right -> maximised -> left). The first tap already did its normal job
+        // (bringing the app forward), so single taps never wait.
+        val now = System.currentTimeMillis()
+        val isDoubleTap = lastIconTapKey == app.packageName &&
+                now - lastIconTapTime < ViewConfiguration.getDoubleTapTimeout()
+        lastIconTapKey = app.packageName
+        lastIconTapTime = now
+        if (isDoubleTap && sharedPreferences.getBoolean("fork_double_tap_swap", true)) {
+            val task = app.tasks.firstOrNull { it.id != -1 }
+            if (task != null) {
+                lastIconTapKey = null
+                cyclePosition(task)
+                haptic()
+                return
+            }
+        }
         val tasks = app.tasks
         if (tasks.size == 1) {
             val taskId = tasks[0].id
@@ -1769,6 +1786,31 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
     }
 
     private fun barSwipes() = sharedPreferences.getBoolean("fork_bar_swipes", true)
+
+    private var lastIconTapKey: String? = null
+    private var lastIconTapTime = 0L
+
+    /** Moves a window to its next position: left half -> right half -> maximised -> left */
+    private fun cyclePosition(task: AppTask) {
+        when (lastSnap[task.id]) {
+            "tiled-left" -> moveToHalf(task, "tiled-right")
+            "tiled-right" -> {
+                preMaximizeSnap[task.id] = "tiled-right"
+                snapTask(task, "maximized")
+                activityManager.moveTaskToFront(task.id, 0)
+            }
+            else -> moveToHalf(task, "tiled-left")
+        }
+    }
+
+    /** Puts [task] in a half; a window already there moves to the opposite half */
+    private fun moveToHalf(task: AppTask, half: String) {
+        val opposite = if (half == "tiled-left") "tiled-right" else "tiled-left"
+        freshFreeformTasks().firstOrNull { it.id != task.id && lastSnap[it.id] == half }
+            ?.let { snapTask(it, opposite) }
+        snapTask(task, half)
+        activityManager.moveTaskToFront(task.id, 0)
+    }
 
     /** Swaps the left and right windows, or moves a lone half window across. */
     private fun swapSides(): Boolean {

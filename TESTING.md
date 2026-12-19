@@ -29,6 +29,7 @@ Setup: Shizuku running and allowed, SmartDock accessibility on, Launch mode = Ha
 ## 4. Swapping
 - [ ] Double-tap the empty part of the dock: left and right windows swap.
 - [ ] With only one half window, double-tap moves it to the other side.
+- [ ] Double-tap an open app's icon repeatedly: left half, right half, maximised, left half again; the other window moves out of the way. Single taps still respond instantly.
 
 ## 5. Pairs
 - [ ] Tap a pair icon: both apps open side by side.
