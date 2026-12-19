@@ -160,19 +160,51 @@ object Utils {
             .dropLastWhile { it.isEmpty() }.toTypedArray()[1].toDouble() else 0.0
     }
 
+    /** Files kept outside settings that make up the dock layout: pinned apps, pairs, folders */
+    private val backupFiles = listOf(
+        AppUtils.DOCK_PINNED_LIST, AppUtils.PINNED_LIST, AppUtils.DESKTOP_LIST, "dock_folders.json"
+    )
+
+    private fun encode(text: String) =
+        android.util.Base64.encodeToString(text.toByteArray(), android.util.Base64.NO_WRAP)
+
+    private fun decode(text: String) = String(android.util.Base64.decode(text, android.util.Base64.NO_WRAP))
+
+    /**
+     * One line per item: "<type> <key> <value>". Types: boolean, integer, long, float, string,
+     * set (app lists, encoded) and file (dock layout files, encoded). Older backups only have
+     * the first, plain types and still restore.
+     */
     fun backupPreferences(context: Context, backupUri: Uri) {
         val allPrefs = PreferenceManager.getDefaultSharedPreferences(context).all
         val stringBuilder = StringBuilder()
         for ((key, value) in allPrefs) {
-            var type = "string"
-            if (value is Boolean) {
-                type = "boolean"
-            } else if (value is Int) {
-                type = "integer"
+            if (value == null) continue
+            when (value) {
+                is Set<*> -> {
+                    val array = org.json.JSONArray(value.map { it.toString() })
+                    stringBuilder.append("set ").append(key).append(" ").append(encode(array.toString()))
+                        .append("\n")
+                    continue
+                }
+
+                is String -> if (value.contains("://") || value.contains("\n")) continue
             }
-            if (value !is Set<*> && !value.toString().contains("://"))
-                stringBuilder.append(type).append(" ").append(key).append(" ")
-                    .append(value.toString()).append("\n")
+            val type = when (value) {
+                is Boolean -> "boolean"
+                is Int -> "integer"
+                is Long -> "long"
+                is Float -> "float"
+                else -> "string"
+            }
+            stringBuilder.append(type).append(" ").append(key).append(" ")
+                .append(value.toString()).append("\n")
+        }
+        for (name in backupFiles) {
+            val file = File(context.filesDir, name)
+            if (file.exists())
+                stringBuilder.append("file ").append(name).append(" ").append(encode(file.readText()))
+                    .append("\n")
         }
         val content = stringBuilder.toString().trim { it <= ' ' }
         var outputStream: OutputStream? = null
@@ -199,24 +231,45 @@ object Utils {
             inputStream = context.contentResolver.openInputStream(restoreUri)
             val bufferedReader = BufferedReader(InputStreamReader(inputStream))
             val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
+            val lines = bufferedReader.readLines()
+            bufferedReader.close()
+            // Dock layout files first, so the dock reloads with them below
+            for (line in lines) {
+                val contents = line.split(" ", limit = 3)
+                if (contents.size == 3 && contents[0] == "file" && contents[1] in backupFiles)
+                    try {
+                        File(context.filesDir, contents[1]).writeText(decode(contents[2]))
+                    } catch (_: Exception) {
+                    }
+            }
             sharedPreferences.edit {
-
-                bufferedReader.readLines().forEach { line ->
-                    val contents =
-                        line.split(" ".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()
+                lines.forEach { line ->
+                    // Limit 3 keeps values that contain spaces whole
+                    val contents = line.split(" ", limit = 3)
                     if (contents.size > 2) {
                         val type = contents[0]
                         val key = contents[1]
                         val value = contents[2]
-                        when (type) {
-                            "boolean" -> putBoolean(key, java.lang.Boolean.parseBoolean(value))
-                            "integer" -> putInt(key, value.toInt())
-                            else -> putString(key, value)
+                        try {
+                            when (type) {
+                                "boolean" -> putBoolean(key, java.lang.Boolean.parseBoolean(value))
+                                "integer" -> putInt(key, value.toInt())
+                                "long" -> putLong(key, value.toLong())
+                                "float" -> putFloat(key, value.toFloat())
+                                "set" -> {
+                                    val array = org.json.JSONArray(decode(value))
+                                    putStringSet(key, (0 until array.length()).map { array.getString(it) }.toSet())
+                                }
+
+                                "file" -> {}
+                                else -> putString(key, value)
+                            }
+                        } catch (_: Exception) {
                         }
                     }
                 }
-
-                bufferedReader.close()
+                // Tell the dock to reload pinned apps, pairs and folders
+                putLong("fork_folders_changed", System.currentTimeMillis())
             }
             Toast.makeText(context, R.string.preferences_restored, Toast.LENGTH_SHORT).show()
         } catch (e: IOException) {
