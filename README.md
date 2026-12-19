@@ -29,6 +29,8 @@
 >
 > All of these can be turned on or off in **Settings → Multitasking**.
 >
+> Versions look like `1.15.0-astambl.58`: the original SmartDock version, then this fork's build number (counts up with every GitHub build). It's shown in *Settings → Help & about → Version*.
+>
 > Testing: after each new build, run through [TESTING.md](TESTING.md) on the phone.
 >
 > Builds: run **Actions → Build debug apk** and download the `apk-debug` artifact.

@@ -7,11 +7,22 @@ import androidx.core.net.toUri
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import cu.axel.smartdock.BuildConfig
 import cu.axel.smartdock.R
 
 class HelpAboutPreferences : PreferenceFragmentCompat() {
     override fun onCreatePreferences(arg0: Bundle?, arg1: String?) {
         setPreferencesFromResource(R.xml.preferences_help_about, arg1)
+        findPreference<Preference>("fork_version")?.apply {
+            summary = getString(
+                R.string.fork_version_summary, BuildConfig.VERSION_NAME,
+                BuildConfig.FORK_BUILD_DATE, BuildConfig.FORK_COMMIT
+            )
+            setOnPreferenceClickListener {
+                startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/astambl/smartdock".toUri()))
+                true
+            }
+        }
         findPreference<Preference>("join_telegram")!!.setOnPreferenceClickListener {
             try {
                 startActivity(Intent(Intent.ACTION_VIEW).setData("tg://resolve?domain=smartdock358".toUri()))

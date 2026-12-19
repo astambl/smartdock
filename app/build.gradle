@@ -17,13 +17,24 @@ android {
         }
     }
 	
+    // Fork version: the original SmartDock version plus this fork's build number, which
+    // GitHub Actions counts up on every build. Local builds show "dev".
+    def upstreamVersion = "1.15.0"
+    def upstreamCode = 1150
+    def forkBuild = System.getenv("GITHUB_RUN_NUMBER") ?: "0"
+    def forkCommit = (System.getenv("GITHUB_SHA") ?: "local").take(7)
+
     defaultConfig {
         applicationId "cu.axel.smartdock"
         minSdk 30
         targetSdk 36
-        versionCode 1150
-        versionName "1.15.0"
+        // Always higher than the original app's code, so updates install over it
+        versionCode upstreamCode * 1000 + forkBuild.toInteger()
+        versionName forkBuild == "0" ? "${upstreamVersion}-astambl.dev" : "${upstreamVersion}-astambl.${forkBuild}"
         signingConfig signingConfigs.debug
+        buildConfigField "String", "FORK_BUILD", "\"${forkBuild}\""
+        buildConfigField "String", "FORK_COMMIT", "\"${forkCommit}\""
+        buildConfigField "String", "FORK_BUILD_DATE", "\"${new Date().format('yyyy-MM-dd')}\""
     }
 
     buildTypes {
@@ -41,6 +52,7 @@ android {
         jvmTarget = '1.8'
     }
     buildFeatures {
+        buildConfig true
         aidl true
     }
     dependenciesInfo {

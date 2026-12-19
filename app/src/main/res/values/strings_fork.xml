@@ -75,4 +75,6 @@
     <string name="fork_more_apps">More</string>
     <string name="fork_overflow_title">» button for icons that don\'t fit</string>
     <string name="fork_overflow_summary">When there are more icons than fit on the dock, the extra ones go behind a » button</string>
+    <string name="fork_version_title">Version</string>
+    <string name="fork_version_summary">%1$s\nBuilt %2$s from change %3$s. Tap to open the fork on GitHub</string>
 </resources>
