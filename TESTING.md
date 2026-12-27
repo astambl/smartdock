@@ -37,6 +37,9 @@ Setup: Shizuku running and allowed, SmartDock accessibility on, Launch mode = Ha
 - [ ] Swipe down on a pair icon: both apps close.
 - [ ] Long-press a pair → Move left/right works; Unpair removes it.
 - [ ] Apps in a pair have no separate icon; their open windows show under the pair.
+- [ ] Settings → Multitasking → Let Tasker open app pairs on: a Tasker Send Intent with the right code opens the pair.
+- [ ] The same Send Intent does nothing with a wrong code, or with the setting off.
+- [ ] With the right code but a pair that isn't saved: a message says so and nothing opens.
 
 ## 6. Folders and »
 - [ ] Long-press an app → Add to folder… → New folder: a folder icon appears with a 2×2 preview.

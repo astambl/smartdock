@@ -77,4 +77,13 @@
     <string name="fork_overflow_summary">When there are more icons than fit on the dock, the extra ones go behind a » button</string>
     <string name="fork_version_title">Version</string>
     <string name="fork_version_summary">%1$s\nBuilt %2$s from change %3$s. Tap to open the fork on GitHub</string>
+    <string name="fork_automation">Automation</string>
+    <string name="fork_pair_command_title">Let Tasker open app pairs</string>
+    <string name="fork_pair_command_summary">Apps that know the secret code can open a pair saved on the dock, and nothing else</string>
+    <string name="fork_pair_code_title">Secret code</string>
+    <string name="fork_pair_code_summary">Tap to copy or replace the code Tasker has to send</string>
+    <string name="fork_pair_code_message">%1$s\n\nPaste this into the Tasker task. Making a new code stops the old one working.</string>
+    <string name="fork_pair_code_copy">Copy</string>
+    <string name="fork_pair_code_new">New code</string>
+    <string name="fork_pair_not_found">SmartDock: that app pair isn\'t saved on the dock</string>
 </resources>

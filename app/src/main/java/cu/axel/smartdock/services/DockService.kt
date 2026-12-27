@@ -138,6 +138,7 @@ import cu.axel.smartdock.utils.DeviceUtils
 import cu.axel.smartdock.utils.IconPackUtils
 import cu.axel.smartdock.utils.OnSwipeListener
 import cu.axel.smartdock.utils.Utils
+import cu.axel.smartdock.utils.PairCommand
 import cu.axel.smartdock.widgets.HoverInterceptorLayout
 import cu.axel.smartdock.wrappers.ActivityManagerWrapper
 import cu.axel.smartdock.wrappers.BluetoothManagerWrapper
@@ -258,6 +259,7 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
     private lateinit var appsGv: RecyclerView
     private lateinit var wifiManager: WifiManager
     private lateinit var batteryReceiver: BatteryStatsReceiver
+    private lateinit var pairCommandReceiver: BroadcastReceiver
     private lateinit var soundEventsReceiver: SoundEventsReceiver
     private lateinit var gestureDetector: GestureDetector
     private lateinit var db: DBHelper
@@ -356,6 +358,18 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
                 }
             }
         }, IntentFilter(LAUNCHER_ACTION), ContextCompat.RECEIVER_NOT_EXPORTED)
+
+        //Listen for "open pair" commands from automation apps such as Tasker. Exported, so
+        //PairCommand checks the setting and the secret code before anything happens
+        pairCommandReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (PairCommand.isAllowed(context, intent)) openPairFromCommand(intent)
+            }
+        }
+        ContextCompat.registerReceiver(
+            this, pairCommandReceiver, IntentFilter(PairCommand.ACTION),
+            ContextCompat.RECEIVER_EXPORTED
+        )
 
         //Tell the launcher the service has connected
         sendBroadcast(
@@ -2493,6 +2507,17 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         launchPair(if (firstOnLeft) pair.reversed() else pair)
     }
 
+    /** Opens a saved pair by its apps' package names, in either order. Never opens anything else */
+    private fun openPairFromCommand(intent: Intent) {
+        val wanted = listOf(PairCommand.EXTRA_FIRST, PairCommand.EXTRA_SECOND)
+            .map { intent.getStringExtra(it)?.trim().orEmpty() }.sorted()
+        val pair = appPairs.firstOrNull { pair -> pair.map { it.packageName }.sorted() == wanted }
+        if (pair != null)
+            launchPair(pair)
+        else
+            Toast.makeText(context, R.string.fork_pair_not_found, Toast.LENGTH_LONG).show()
+    }
+
     /** Opens both apps of a pair side by side */
     private fun launchPair(pair: List<App>) {
         pair.forEachIndexed { i, pairApp ->
@@ -3132,6 +3157,8 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
             unregisterReceiver(batteryReceiver)
         if (::soundEventsReceiver.isInitialized)
             unregisterReceiver(soundEventsReceiver)
+        if (::pairCommandReceiver.isInitialized)
+            unregisterReceiver(pairCommandReceiver)
         if (::displayListener.isInitialized && ::displayManager.isInitialized)
             displayManager.unregisterDisplayListener(displayListener)
         connectivityManager.unregisterNetworkCallback(wifiNetworkCallback)

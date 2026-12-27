@@ -103,6 +103,18 @@
             android:summary="@string/fork_backspace_closes_menu_summary"
             android:defaultValue="true" />
     </PreferenceCategory>
+    <PreferenceCategory android:title="@string/fork_automation">
+        <SwitchPreferenceCompat
+            android:key="fork_pair_command"
+            android:title="@string/fork_pair_command_title"
+            android:summary="@string/fork_pair_command_summary"
+            android:defaultValue="false" />
+        <cu.axel.smartdock.preferences.PairCodePreference
+            android:key="fork_pair_code_view"
+            android:dependency="fork_pair_command"
+            android:title="@string/fork_pair_code_title"
+            android:summary="@string/fork_pair_code_summary" />
+    </PreferenceCategory>
     <PreferenceCategory android:title="@string/fork_troubleshooting">
         <SwitchPreferenceCompat
             android:key="fork_debug_keyboard"

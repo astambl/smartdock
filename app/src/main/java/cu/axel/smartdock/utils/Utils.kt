@@ -180,6 +180,8 @@ object Utils {
         val stringBuilder = StringBuilder()
         for ((key, value) in allPrefs) {
             if (value == null) continue
+            // Secret, so it stays out of backup files
+            if (key == PairCommand.CODE_KEY) continue
             when (value) {
                 is Set<*> -> {
                     val array = org.json.JSONArray(value.map { it.toString() })
