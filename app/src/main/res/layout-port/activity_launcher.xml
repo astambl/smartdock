@@ -43,6 +43,14 @@
             android:padding="10dp"
             android:textColor="#FF121212"
             android:textSize="17sp" />
+
+        <!-- Desktop widgets, one under another (no scrolling, so lists inside widgets scroll) -->
+        <LinearLayout
+            android:id="@+id/widgets_column"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="10dp"
+            android:orientation="vertical" />
     </LinearLayout>
 
 </LinearLayout>

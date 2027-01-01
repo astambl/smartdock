@@ -67,7 +67,8 @@ open class LauncherActivity : AppCompatActivity(), OnAppClickListener,
     private lateinit var serviceBtn: MaterialButton
     private lateinit var appsGv: RecyclerView
     private lateinit var notesEt: EditText
-    private lateinit var widgetsColumn: LinearLayout
+    // Null if a desktop layout lacks the column: widgets then just don't show
+    private var widgetsColumn: LinearLayout? = null
     private lateinit var widgetHost: DesktopWidgetHost
     private lateinit var appWidgetManager: AppWidgetManager
     private var pendingWidgetId = -1
@@ -82,7 +83,7 @@ open class LauncherActivity : AppCompatActivity(), OnAppClickListener,
         appsGv = findViewById(R.id.desktop_apps_gv)
         appsGv.layoutManager = GridLayoutManager(this, 2)
         notesEt = findViewById(R.id.notes_et)
-        widgetsColumn = findViewById(R.id.widgets_column)
+        widgetsColumn = findViewById<LinearLayout?>(R.id.widgets_column)
         appWidgetManager = AppWidgetManager.getInstance(this)
         widgetHost = DesktopWidgetHost(this, WIDGET_HOST_ID)
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this)
@@ -190,6 +191,7 @@ open class LauncherActivity : AppCompatActivity(), OnAppClickListener,
     }
 
     private fun loadWidgets() {
+        val widgetsColumn = widgetsColumn ?: return
         widgetsColumn.removeAllViews()
         val widthDp = sharedPreferences.getInt("fork_widget_width", 300).coerceAtLeast(120)
         val widgets = savedWidgets()
