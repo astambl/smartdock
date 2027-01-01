@@ -203,12 +203,14 @@ open class LauncherActivity : AppCompatActivity(), OnAppClickListener,
             view.layoutParams = LinearLayout.LayoutParams(
                 Utils.dpToPx(this, widthDp), Utils.dpToPx(this, heightDp)
             ).apply { bottomMargin = Utils.dpToPx(this@LauncherActivity, 8) }
-            try {
-                view.updateAppWidgetSize(
-                    Bundle(), listOf(android.util.SizeF(widthDp.toFloat(), heightDp.toFloat()))
-                )
-            } catch (_: Exception) {
-            }
+            // Tells the widget its size so it lays itself out to fit (Android 12+)
+            if (android.os.Build.VERSION.SDK_INT >= 31)
+                try {
+                    view.updateAppWidgetSize(
+                        Bundle(), listOf(android.util.SizeF(widthDp.toFloat(), heightDp.toFloat()))
+                    )
+                } catch (_: Exception) {
+                }
             view.onLongPress = { showWidgetMenu(id) }
             widgetsColumn.addView(view)
         }
