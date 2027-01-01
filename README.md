@@ -26,6 +26,7 @@
 > - **Dock folders:** long-press an app → *Add to folder…* to group apps under one icon (a 2×2 preview of its apps, or an emoji you choose). Tap the folder to open a panel of its apps (listed alphabetically, as is the preview), where the usual swipes work too; long-press an app in the panel to remove it. Open apps still get their own dock icon so gestures work in one step. Rename, recolour or delete folders in *Settings → Multitasking → Dock folders*.
 > - **» overflow:** icons that don't fit on the dock go behind a » button instead of disappearing off the edge.
 > - **Complete backups:** *Settings → Advanced → Backup* now also saves app lists (hidden apps, apps not to resize, etc.) and the dock layout (pinned apps and their order, pairs, folders). Values containing spaces restore correctly. Older backup files still restore.
+> - **Desktop widgets:** long-press an empty part of the desktop → *Add widget* to put widgets (e.g. Google Keep tasks) in a column on the right. Long-press a widget to make it taller/shorter, move it up/down or remove it. Column width is in *Settings → Multitasking → Desktop widgets*.
 > - **Hide apps from the dock:** long-press a dock icon → *Hide from dock*, or manage the list in *Settings → Multitasking → Hidden apps*. Useful for background apps such as the Titan 2's subdisplay launcher.
 >
 > All of these can be turned on or off in **Settings → Multitasking**.

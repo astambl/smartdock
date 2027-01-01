@@ -91,6 +91,16 @@
             android:summary="@string/fork_overflow_summary"
             android:defaultValue="true" />
     </PreferenceCategory>
+    <PreferenceCategory android:title="@string/fork_widgets_category">
+        <SeekBarPreference
+            android:key="fork_widget_width"
+            android:title="@string/fork_widget_width_title"
+            android:summary="@string/fork_widget_width_summary"
+            android:max="700"
+            app:min="150"
+            app:showSeekBarValue="true"
+            android:defaultValue="300" />
+    </PreferenceCategory>
     <PreferenceCategory android:title="@string/fork_app_menu">
         <SwitchPreferenceCompat
             android:key="fork_enter_opens_app"

@@ -86,4 +86,13 @@
     <string name="fork_pair_code_copy">Copy</string>
     <string name="fork_pair_code_new">New code</string>
     <string name="fork_pair_not_found">SmartDock: that app pair isn\'t saved on the dock</string>
+    <string name="fork_add_widget">Add widget</string>
+    <string name="fork_widget_taller">Taller</string>
+    <string name="fork_widget_shorter">Shorter</string>
+    <string name="fork_widget_up">Move up</string>
+    <string name="fork_widget_down">Move down</string>
+    <string name="fork_widget_remove">Remove widget</string>
+    <string name="fork_widgets_category">Desktop widgets</string>
+    <string name="fork_widget_width_title">Widget column width (dp)</string>
+    <string name="fork_widget_width_summary">Width of the widgets column on the right of the desktop. Add widgets with a long-press on an empty part of the desktop</string>
 </resources>

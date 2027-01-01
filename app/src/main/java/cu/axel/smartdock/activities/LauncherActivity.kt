@@ -1,6 +1,7 @@
 package cu.axel.smartdock.activities
 
 import android.annotation.SuppressLint
+import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -42,6 +43,8 @@ import cu.axel.smartdock.services.DOCK_SERVICE_CONNECTED
 import cu.axel.smartdock.utils.AppUtils
 import cu.axel.smartdock.utils.ColorUtils
 import cu.axel.smartdock.utils.DeepShortcutManager
+import cu.axel.smartdock.utils.DesktopWidgetHost
+import cu.axel.smartdock.utils.DesktopWidgetView
 import cu.axel.smartdock.utils.DeviceUtils
 import cu.axel.smartdock.utils.IconPackUtils
 import cu.axel.smartdock.utils.Utils
@@ -54,12 +57,20 @@ import java.io.IOException
 const val LAUNCHER_ACTION = "launcher_action"
 const val LAUNCHER_RESUMED = "launcher_resumed"
 
+private const val WIDGET_HOST_ID = 1024
+private const val REQUEST_BIND_WIDGET = 301
+private const val REQUEST_CONFIGURE_WIDGET = 302
+
 open class LauncherActivity : AppCompatActivity(), OnAppClickListener,
     OnSharedPreferenceChangeListener {
     private var iconPackUtils: IconPackUtils? = null
     private lateinit var serviceBtn: MaterialButton
     private lateinit var appsGv: RecyclerView
     private lateinit var notesEt: EditText
+    private lateinit var widgetsColumn: LinearLayout
+    private lateinit var widgetHost: DesktopWidgetHost
+    private lateinit var appWidgetManager: AppWidgetManager
+    private var pendingWidgetId = -1
     private lateinit var sharedPreferences: SharedPreferences
     private var x = 0f
     private var y = 0f
@@ -71,6 +82,9 @@ open class LauncherActivity : AppCompatActivity(), OnAppClickListener,
         appsGv = findViewById(R.id.desktop_apps_gv)
         appsGv.layoutManager = GridLayoutManager(this, 2)
         notesEt = findViewById(R.id.notes_et)
+        widgetsColumn = findViewById(R.id.widgets_column)
+        appWidgetManager = AppWidgetManager.getInstance(this)
+        widgetHost = DesktopWidgetHost(this, WIDGET_HOST_ID)
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this)
         serviceBtn
             .setOnClickListener { startActivity(Intent(this, MainActivity::class.java)) }
@@ -94,6 +108,7 @@ open class LauncherActivity : AppCompatActivity(), OnAppClickListener,
             val actions = ArrayList<Action>()
             actions.add(Action(R.drawable.ic_wallpaper, getString(R.string.change_wallpaper)))
             actions.add(Action(R.drawable.ic_fullscreen, getString(R.string.display_settings)))
+            actions.add(Action(R.drawable.ic_add_to_desktop, getString(R.string.fork_add_widget)))
             actionsLv.adapter = AppActionsAdapter(this, actions)
             actionsLv.setOnItemClickListener { adapterView, _, position, _ ->
                 val action = adapterView.getItemAtPosition(position) as Action
@@ -102,7 +117,8 @@ open class LauncherActivity : AppCompatActivity(), OnAppClickListener,
                         Intent(Intent.ACTION_SET_WALLPAPER),
                         getString(R.string.change_wallpaper)
                     ), 18
-                ) else if (action.text == getString(R.string.display_settings)) startActivity(
+                ) else if (action.text == getString(R.string.fork_add_widget)) pickWidget()
+                else if (action.text == getString(R.string.display_settings)) startActivity(
                     Intent(
                         Settings.ACTION_DISPLAY_SETTINGS
                     )
@@ -140,6 +156,175 @@ open class LauncherActivity : AppCompatActivity(), OnAppClickListener,
 
             }
         })
+    }
+
+    override fun onStart() {
+        super.onStart()
+        try {
+            widgetHost.startListening()
+        } catch (_: Exception) {
+        }
+        loadWidgets()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        try {
+            widgetHost.stopListening()
+        } catch (_: Exception) {
+        }
+    }
+
+    /** Saved widgets as (id, height in dp), top to bottom */
+    private fun savedWidgets(): MutableList<Pair<Int, Int>> =
+        sharedPreferences.getString("fork_widgets", "")!!.split(",").mapNotNull { item ->
+            val parts = item.split(":")
+            val id = parts.getOrNull(0)?.toIntOrNull() ?: return@mapNotNull null
+            id to (parts.getOrNull(1)?.toIntOrNull() ?: 200)
+        }.toMutableList()
+
+    private fun saveWidgets(widgets: List<Pair<Int, Int>>) {
+        sharedPreferences.edit().putString(
+            "fork_widgets", widgets.joinToString(",") { "${it.first}:${it.second}" }
+        ).apply()
+    }
+
+    private fun loadWidgets() {
+        widgetsColumn.removeAllViews()
+        val widthDp = sharedPreferences.getInt("fork_widget_width", 300).coerceAtLeast(120)
+        val widgets = savedWidgets()
+        // Widgets from a previous install (e.g. after restoring a backup) can't be shown
+        val valid = widgets.filter { appWidgetManager.getAppWidgetInfo(it.first) != null }
+        if (valid.size != widgets.size) saveWidgets(valid)
+        for ((id, heightDp) in valid) {
+            val info = appWidgetManager.getAppWidgetInfo(id) ?: continue
+            val view = widgetHost.createView(applicationContext, id, info) as DesktopWidgetView
+            view.setAppWidget(id, info)
+            view.layoutParams = LinearLayout.LayoutParams(
+                Utils.dpToPx(this, widthDp), Utils.dpToPx(this, heightDp)
+            ).apply { bottomMargin = Utils.dpToPx(this@LauncherActivity, 8) }
+            try {
+                view.updateAppWidgetSize(
+                    Bundle(), listOf(android.util.SizeF(widthDp.toFloat(), heightDp.toFloat()))
+                )
+            } catch (_: Exception) {
+            }
+            view.onLongPress = { showWidgetMenu(id) }
+            widgetsColumn.addView(view)
+        }
+    }
+
+    /** Lists every widget on the phone, by app, to add one to the desktop */
+    private fun pickWidget() {
+        val providers = appWidgetManager.installedProviders.sortedWith(
+            compareBy({ it.loadLabel(packageManager).lowercase() })
+        ).sortedBy {
+            try {
+                packageManager.getApplicationLabel(
+                    packageManager.getApplicationInfo(it.provider.packageName, 0)
+                ).toString().lowercase()
+            } catch (_: Exception) {
+                it.provider.packageName
+            }
+        }
+        val labels = providers.map { info ->
+            val appName = try {
+                packageManager.getApplicationLabel(
+                    packageManager.getApplicationInfo(info.provider.packageName, 0)
+                ).toString()
+            } catch (_: Exception) {
+                info.provider.packageName
+            }
+            "$appName — ${info.loadLabel(packageManager)}"
+        }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.fork_add_widget)
+            .setItems(labels.toTypedArray()) { _, which ->
+                val info = providers[which]
+                val id = widgetHost.allocateAppWidgetId()
+                pendingWidgetId = id
+                if (appWidgetManager.bindAppWidgetIdIfAllowed(id, info.provider))
+                    configureOrAddWidget(id)
+                else
+                    // Android asks once for permission to create widgets
+                    startActivityForResult(
+                        Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
+                            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider),
+                        REQUEST_BIND_WIDGET
+                    )
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun configureOrAddWidget(id: Int) {
+        val info = appWidgetManager.getAppWidgetInfo(id)
+        if (info?.configure != null) {
+            // The widget's own setup screen, e.g. choosing which Keep list to show
+            try {
+                widgetHost.startAppWidgetConfigureActivityForResult(
+                    this, id, 0, REQUEST_CONFIGURE_WIDGET, null
+                )
+                return
+            } catch (_: Exception) {
+            }
+        }
+        addWidget(id)
+    }
+
+    private fun addWidget(id: Int) {
+        val info = appWidgetManager.getAppWidgetInfo(id) ?: return
+        val minHeightDp = (info.minHeight / resources.displayMetrics.density).toInt()
+        val widgets = savedWidgets()
+        widgets.add(id to maxOf(minHeightDp, 220))
+        saveWidgets(widgets)
+        loadWidgets()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_BIND_WIDGET && requestCode != REQUEST_CONFIGURE_WIDGET) return
+        val id = pendingWidgetId
+        if (id == -1) return
+        if (resultCode != RESULT_OK) {
+            widgetHost.deleteAppWidgetId(id)
+            pendingWidgetId = -1
+            return
+        }
+        if (requestCode == REQUEST_BIND_WIDGET) configureOrAddWidget(id)
+        else {
+            pendingWidgetId = -1
+            addWidget(id)
+        }
+    }
+
+    private fun showWidgetMenu(id: Int) {
+        val options = arrayOf(
+            getString(R.string.fork_widget_taller), getString(R.string.fork_widget_shorter),
+            getString(R.string.fork_widget_up), getString(R.string.fork_widget_down),
+            getString(R.string.fork_widget_remove)
+        )
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setItems(options) { _, which ->
+                val widgets = savedWidgets()
+                val index = widgets.indexOfFirst { it.first == id }
+                if (index == -1) return@setItems
+                when (which) {
+                    0 -> widgets[index] = id to (widgets[index].second + 60).coerceAtMost(1200)
+                    1 -> widgets[index] = id to (widgets[index].second - 60).coerceAtLeast(60)
+                    2 -> if (index > 0) widgets.add(index - 1, widgets.removeAt(index))
+                    3 -> if (index < widgets.size - 1) widgets.add(index + 1, widgets.removeAt(index))
+                    4 -> {
+                        widgets.removeAt(index)
+                        widgetHost.deleteAppWidgetId(id)
+                    }
+                }
+                saveWidgets(widgets)
+                loadWidgets()
+            }
+            .show()
     }
 
     fun loadDesktopApps() {
@@ -379,6 +564,7 @@ open class LauncherActivity : AppCompatActivity(), OnAppClickListener,
     ) {
         if (preference == null)
             return
+        if (preference == "fork_widget_width") loadWidgets()
         if (preference == "icon_pack") {
             val iconPack = sharedPreferences.getString("icon_pack", "")!!
             iconPackUtils = if (iconPack.isNotEmpty()) {

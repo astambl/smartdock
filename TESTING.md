@@ -78,6 +78,12 @@ Setup: Shizuku running and allowed, SmartDock accessibility on, Launch mode = Ha
 ## 11. Shortcuts
 - [ ] Alt+W does nothing (free for number keys); Alt+D does nothing unless turned on.
 
+## 11b. Desktop widgets
+- [ ] Long-press empty desktop → Add widget → Keep Notes widget: permission asked once, Keep's setup opens, widget appears on the right.
+- [ ] The Keep list scrolls and ticking a task works inside the widget.
+- [ ] Long-press the widget: Taller / Shorter / Move up / Move down / Remove all work.
+- [ ] Changing the column width in settings resizes the widgets.
+
 ## 12. General
 - [ ] Back up preferences, change some settings / unpin an app / delete a folder, then restore: everything comes back, including hidden apps, pairs and folders.
 - [ ] Rebooting the phone: SmartDock starts, pinned apps, pairs and folders are all still there.
